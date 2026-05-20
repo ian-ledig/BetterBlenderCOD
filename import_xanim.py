@@ -84,6 +84,19 @@ def get_mat_rest(pose_bone, mat_pose_parent, mat_local_parent):
 
 
 def calc_basis(pose_bone, matrix, parent_mtx, parent_mtx_local):
+    bone = pose_bone.bone
+    convert_local_to_pose = getattr(bone, "convert_local_to_pose", None)
+    if callable(convert_local_to_pose):
+        if pose_bone.parent:
+            return convert_local_to_pose(matrix,
+                                         bone.matrix_local,
+                                         parent_matrix=parent_mtx,
+                                         parent_matrix_local=parent_mtx_local,
+                                         invert=True)
+        return convert_local_to_pose(matrix,
+                                     bone.matrix_local,
+                                     invert=True)
+
     # Based on the following: http://blender.stackexchange.com/a/44980
     mat_rotscale, mat_loc = get_mat_rest(pose_bone,
                                          parent_mtx,

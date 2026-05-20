@@ -235,10 +235,7 @@ class ExportMesh(object):
 
         mesh = XModel.Mesh(self.mesh.name)
 
-        if self.mesh.has_custom_normals:
-            self.mesh.calc_normals_split()
-        else:
-            self.mesh.calc_normals()
+        shared.prepare_mesh_loop_normals(self.mesh)
 
         uv_layer = self.mesh.uv_layers.active
         vc_layer = self.mesh.vertex_colors.active
@@ -293,7 +290,7 @@ class ExportMesh(object):
                 uv = uv_layer.data[loop_index].uv
                 vert = XModel.FaceVertex(
                     loop.vertex_index,
-                    loop.normal,
+                    shared.get_mesh_loop_normal(self.mesh, loop_index),
                     colors[i],
                     (uv.x, 1.0 - uv.y))
                 face.indices[i] = vert
@@ -489,7 +486,7 @@ def save_model(self, context, filepath, armature, objects,
         # Should we have an arg for this? It seems to be automatic...
         use_split_normals = True
         if use_split_normals:
-            mesh.calc_normals_split()
+            shared.prepare_mesh_loop_normals(mesh)
 
         # Restore modifier settings
         for i, mod in enumerate(ob.modifiers):

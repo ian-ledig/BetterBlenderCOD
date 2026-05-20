@@ -37,14 +37,15 @@ class CustomTemplate(Template):
         return self.substitute(args)
 
 
-def calc_frame_range(action):
+def calc_frame_range(action, anim_data=None):
     '''
     action.frame_range is inaccurate for actions with 0 or 1 keyframe(s)
     This function returns the real (inclusive) frame range for a given action
     '''
-    if len(action.fcurves) == 0:
+    fcurves = shared.get_action_fcurves(action, anim_data)
+    if len(fcurves) == 0:
         return (0, 0)
-    keys = [fcurve.keyframe_points for fcurve in action.fcurves]
+    keys = [fcurve.keyframe_points for fcurve in fcurves]
     points = [point for keyframe_points in keys for point in keyframe_points]
     frames = [point.co[0] for point in points]
     return (min(frames), max(frames))
@@ -75,12 +76,15 @@ def export_action(self, context, progress, action,
     else:
         pose_bones = ob.pose.bones
 
+    armature_matrix = ob.matrix_world
+    export_root_name = ob.data.bones[0].name if len(ob.data.bones) else None
+
     for bone in pose_bones:
         anim.parts.append(XAnim.PartInfo(bone.name))
 
     # Fallback to ACTION frame range mode if none set
     if frame_range is None:
-        frame_range = calc_frame_range(action)
+        frame_range = calc_frame_range(action, ob.animation_data)
 
     for frame_number in range(int(frame_range[0]), int(frame_range[1]) + 1):
         # Set frame directly
@@ -89,9 +93,13 @@ def export_action(self, context, progress, action,
         # Add the animation data for each bone
         frame = XAnim.Frame(frame_number)
         for bone in pose_bones:
-            offset = tuple(bone.head * global_scale)
-            m = bone.matrix.to_3x3().transposed()
-            matrix = [tuple(v) for v in m]
+            pose_matrix = armature_matrix @ bone.matrix
+            offset = tuple(pose_matrix.translation * global_scale)
+            if bone.name == export_root_name:
+                matrix = [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+            else:
+                m = pose_matrix.to_3x3().transposed()
+                matrix = [tuple(v) for v in m]
             part = XAnim.FramePart(offset, matrix)
             frame.parts.append(part)
         anim.frames.append(frame)
