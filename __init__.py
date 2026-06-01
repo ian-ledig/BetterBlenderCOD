@@ -75,6 +75,17 @@ class BlenderCoD_Preferences(AddonPreferences):
         update=update_submenu_mode
     )
 
+    bo3_path: StringProperty(
+        name="Black Ops III path",
+        subtype='DIR_PATH',
+        default=""
+    )
+
+    bo3_map_prefix: StringProperty(
+        name="Map Prefix",
+        default=""
+    )
+
     unit_enum: EnumProperty(
         items=(('CENTI', "Centimeters", ""),
                ('MILLI', "Millimeters", ""),
@@ -136,12 +147,17 @@ if "bpy" in locals():
         imp.reload(export_xanim)
     if "shared" in locals():
         imp.reload(shared)
+    if "bo3_ops" in locals():
+        imp.reload(bo3_ops)
+    else:
+        from . import bo3_ops
     if "PyCoD" in locals():
         imp.reload(PyCoD)
 
 else:
     from . import import_xmodel, export_xmodel, import_xanim, export_xanim
     from . import shared
+    from . import bo3_ops
     from . import PyCoD
 
 
@@ -1061,6 +1077,8 @@ def register():
     for cls in classes:
         bpy.utils.register_class(cls)
 
+    bo3_ops.register()
+
     # __name__ is the same as the package name (io_scene_cod)
     preferences = bpy.context.preferences.addons[__name__].preferences
 
@@ -1081,6 +1099,8 @@ def register():
 
 
 def unregister():
+    bo3_ops.unregister()
+
     # You have to try to unregister both types of the menus here because
     # the preferences will have already been changed by the time this func runs
     bpy.types.TOPBAR_MT_file_import.remove(menu_func_xmodel_import)
